@@ -13,7 +13,8 @@ import * as secondPart from './second.js';
 // 1.1: the form names the drug of the review question; 1.2: the instructions say that the time is a result and ask for each trial in one go;
 // 2.0: three parts on one page (timed extraction, check of an answer key, second reading), and questions on the reader's experience
 // 2.1: the form of Part 1 has sixteen fields, and a trial of the evidence base has two steps (the record sheet, then the paper)
-export const APP_VERSION = '2.1';
+// 2.2: a reader named in study.renewed gets the record sheets as rebuilt on that date; every other reader keeps the first sheets
+export const APP_VERSION = '2.2';
 const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // Crockford base32: no I, L, O, U
 const CODE_RE = /^[0-9A-HJKMNP-TV-Z]{10}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -129,6 +130,13 @@ export function showFatal(message) {
 // ---- the order of work ----------------------------------------------------------------------
 
 const sequence = () => study.readers[session.reader];
+/** The record sheet a reader gets for a trial. A reader named in study.renewed.readers gets the sheet as rebuilt on
+ *  study.renewed.date (trial.sheet_renewed); every other reader gets the first sheet (trial.sheet), which never changes. */
+const sheetOf = (trial) => {
+  const r = study.renewed;
+  const renewed = Boolean(r && session && Array.isArray(r.readers) && r.readers.includes(String(session.reader)) && trial.sheet_renewed);
+  return renewed ? trial.sheet_renewed : trial.sheet;
+};
 /** Readers listed in study.part1_only do the timed extraction only: Parts 2 and 3 are not shown to them. */
 const onlyPart1 = (reader = session && session.reader) => (study.part1_only || []).includes(String(reader));
 const homeLabel = () => (onlyPart1() ? 'Back to the start page' : 'Back to the three parts');
@@ -691,9 +699,10 @@ function finishSheetStep(form, err) {
   renderTrial();
 }
 
-function frozenDate() {
-  const d = new Date(`${study.frozen}T12:00:00Z`);
-  return Number.isNaN(d.getTime()) ? study.frozen : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+function frozenDate(sheet) {
+  const iso = (sheet && sheet.frozen) || study.frozen;   // a renewed sheet carries its own date
+  const d = new Date(`${iso}T12:00:00Z`);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
 function paperBlock() {
@@ -729,7 +738,8 @@ function recordCard(r, i) {
 
 /** Everything the evidence base holds for the trial: main report, arms, participants, and its records in three groups. */
 function sheetBlock() {
-  const { arms, populations, records } = work.trial.sheet;
+  const sheet = sheetOf(work.trial);
+  const { arms, populations, records } = sheet;
   const p = work.trial.paper;
   const of = (g) => records.filter((r) => (r.group || 'weight') === g);
   const weight = of('weight');
@@ -737,7 +747,7 @@ function sheetBlock() {
     ? h('details', { class: 'rec-group', open }, h('summary', {}, `${title} (${list.length})`), list.map(recordCard)) : null);
   const n = (x) => (x.n ? ` (n = ${Number(x.n).toLocaleString('en-US')})` : '');
   return [
-    h('p', { class: 'muted' }, `The evidence base as frozen on ${frozenDate()}. It was read from abstracts.`),
+    h('p', { class: 'muted' }, `The evidence base as frozen on ${frozenDate(sheet)}. It was read from abstracts.`),
     h('h3', {}, 'Main report'),
     h('p', { class: 'sheet-line' }, [p.title, [p.journal, p.year].filter(Boolean).join(', ')].filter(Boolean).join(' ')),
     h('h3', {}, 'Arms the evidence base lists for the main report'),
@@ -882,6 +892,8 @@ function submitTrial(form, err) {
     fields: work.fields, confidence: work.confidence, note: work.note.trim(),
     // A trial of the evidence base: the form as it stood after step 1 (the record sheet alone) and the time of that step.
     steps: work.stage === 2 ? 2 : 1,
+    // The date of the record sheet that was on screen (null for a trial read from the paper alone).
+    sheet_date: step.part.condition === 'B' ? (sheetOf(work.trial).frozen || study.frozen) : null,
     sheet_step: work.stage === 2 ? { fields: work.sheetFields, active_ms: t.stage1_ms == null ? null : t.stage1_ms } : null,
     timing: {
       started_at: new Date(t.started_at).toISOString(), submitted_at: new Date(at).toISOString(),
