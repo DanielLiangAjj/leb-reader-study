@@ -65,10 +65,10 @@ odd number takes the order of reader 1, an even number that of reader 2) and doe
 `students` (readers the page does not address as clinicians; reader 3). Nothing changes for readers 1 and 2.
 Without `?r=` the page only lets a reader resume with a code.
 
-Since 2026-12-10 (page version 2.2) the record sheet of a trial depends on the reader. The evidence base was rebuilt
-after the study began, and the record sheets were made again from it on 2026-12-10. A reader who had started the
+Since 2026-12-11 (page version 2.2) the record sheet of a trial depends on the reader. The evidence base was rebuilt
+after the study began, and the record sheets were made again from it on 2026-12-11. A reader who had started the
 scored trials before that day (reader 1) keeps the first sheets: `sheet` of every trial in `data/study.json`, which
-is unchanged. A reader who had not (readers 2 and 3) gets the sheets of 2026-12-10: `sheet_renewed` of every trial.
+is unchanged. A reader who had not (readers 2 and 3) gets the sheets of 2026-12-11: `sheet_renewed` of every trial.
 The list of these readers and the date are `renewed` in the same file, and every sheet states its date on the page.
 Nothing else differs between the readers: the same trials, the same order rule, form, clock and questions.
 
@@ -119,7 +119,7 @@ field: it was filled from the first sheets.
 | File | What it is |
 |---|---|
 | `index.html`, `assets/` | The page. `views.js` holds the welcome and home screens and Part 1, `key.js` Part 2, `second.js` Part 3, `sync.js` the save queue, `storage.js` the browser storage, `api.js` the calls to the database |
-| `data/study.json` | The order of work of each reader, the two lists `part1_only` and `students` and, for the 28 trials, the main report and the record sheet. Written by `python3 scripts/reader_study.py site ~/Dropbox/leb-reader-study` in the evidence-base repository. Since 2026-12-10 it also holds `renewed` (a date and the readers who get the sheets of that date) and, for every trial, `sheet_renewed`; a second script of that repository adds them and leaves the rest of the file as it was. It holds no reference answer |
+| `data/study.json` | The order of work of each reader, the two lists `part1_only` and `students` and, for the 28 trials, the main report and the record sheet. Written by `python3 scripts/reader_study.py site ~/Dropbox/leb-reader-study` in the evidence-base repository. Since 2026-12-11 it also holds `renewed` (a date and the readers who get the sheets of that date) and, for every trial, `sheet_renewed`; a second script of that repository adds them and leaves the rest of the file as it was. It holds no reference answer |
 | `data/key.json` | Part 2: the 50 abstracts and the rows of the answer key. Written by `python3 scripts/review_site.py build ~/Dropbox/leb-reader-study` in the evidence-base repository |
 | `data/second.json` | Part 3: the four sets, ten items each, and one worked example a set. Written by the same command. It does not hold our first reading of the 40 items; that stays in the evidence-base repository |
 | `config.js` | Address and public key of the database. Empty: the page keeps the answers in the browser only |
